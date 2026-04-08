@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enneagram of Renewal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 40%, #1a1028 0%, #0d0815 50%, #060410 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: #d4c8e8;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #bg-particles {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(1px 1px at 20% 30%, rgba(155,89,182,0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 70% 60%, rgba(52,152,219,0.2) 0%, transparent 100%),
+        radial-gradient(1px 1px at 40% 80%, rgba(241,196,15,0.15) 0%, transparent 100%),
+        radial-gradient(1px 1px at 80% 20%, rgba(46,204,113,0.2) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 300;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(200,185,230,0.7);
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    #subtitle {
+      font-size: 0.85rem;
+      color: rgba(160,145,190,0.5);
+      letter-spacing: 0.15em;
+      margin-bottom: 28px;
+      font-weight: 300;
+    }
+
+    #enneagram-container {
+      position: relative;
+      width: min(85vw, 460px);
+      margin: 0 auto;
+    }
+
+    #enneagram-svg {
+      width: 100%;
+      height: auto;
+    }
+
+    #status {
+      margin-top: 16px;
+      text-align: center;
+      min-height: 50px;
+    }
+
+    #status-label {
+      font-size: 0.8rem;
+      color: rgba(160,145,190,0.5);
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+
+    #status-value {
+      font-size: 1.4rem;
+      font-weight: 600;
+      transition: color 0.5s ease;
+    }
+
+    #status-value .hz {
+      font-size: 0.75rem;
+      margin-left: 10px;
+      color: rgba(160,145,190,0.4);
+      font-weight: 300;
+    }
+
+    #status-idle {
+      font-size: 0.85rem;
+      color: rgba(160,145,190,0.35);
+      font-style: italic;
+    }
+
+    #set-selector {
+      position: relative;
+      margin-top: 24px;
+    }
+
+    #set-button {
+      background: rgba(30,20,50,0.6);
+      border: 1px solid rgba(155,89,182,0.25);
+      border-radius: 8px;
+      color: rgba(200,185,230,0.7);
+      padding: 8px 20px;
+      font-size: 0.8rem;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #set-button:hover {
+      border-color: rgba(155,89,182,0.45);
+    }
+
+    #set-button .label {
+      font-size: 0.65rem;
+      opacity: 0.5;
+    }
+
+    #set-button .arrow {
+      font-size: 0.6rem;
+      transition: transform 0.2s;
+    }
+
+    #set-button .arrow.open {
+      transform: rotate(180deg);
+    }
+
+    #set-menu {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20,12,35,0.95);
+      border: 1px solid rgba(155,89,182,0.3);
+      border-radius: 10px;
+      padding: 6px;
+      min-width: 240px;
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+
+    #set-menu.hidden { display: none; }
+
+    .set-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 14px;
+      color: rgba(180,165,210,0.6);
+      font-size: 0.8rem;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .set-option:hover {
+      background: rgba(155,89,182,0.1);
+    }
+
+    .set-option.active {
+      background: rgba(155,89,182,0.15);
+      color: #c8b9e6;
+    }
+
+    .set-option .name { font-weight: 600; }
+    .set-option .desc {
+      font-size: 0.7rem;
+      opacity: 0.5;
+      margin-top: 2px;
+    }
+
+    #footer {
+      position: fixed;
+      bottom: 12px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 0.6rem;
+      color: rgba(120,105,150,0.3);
+      letter-spacing: 0.1em;
+    }
+
+    .point-group { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <!-- Hidden audio elements for Solfeggio MP3 playback -->
+  <audio id="mp3-1" src="solfeggio/01 - 174 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-2" src="solfeggio/02 - 285 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-3" src="solfeggio/03 - 396 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-4" src="solfeggio/04 - 417 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-5" src="solfeggio/05 - 528 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-6" src="solfeggio/06 - 639 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-7" src="solfeggio/07 - 741 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-8" src="solfeggio/08 - 852 Hz.mp3" loop preload="auto"></audio>
+  <audio id="mp3-9" src="solfeggio/09 - 963 Hz.mp3" loop preload="auto"></audio>
+
+  <div id="bg-particles"></div>
+
+  <h1>Enneagram of Renewal</h1>
+  <p id="subtitle">Solfeggio Crystal Bowls</p>
+
+  <div id="enneagram-container">
+    <svg id="enneagram-svg" viewBox="0 0 400 400"></svg>
+  </div>
+
+  <div id="status"></div>
+
+  <div id="set-selector">
+    <button id="set-button">
+      <span class="label">Set:</span>
+      <span class="name"></span>
+      <span class="arrow">&#9660;</span>
+    </button>
+    <div id="set-menu" class="hidden"></div>
+  </div>
+
+  <div id="footer">Sound meditation with Web Audio API and Solfeggio recordings</div>
+
+  <script>
+    // ─── Constants ───
+    const CENTER = 200;
+    const RADIUS = 150;
+    const INNER_RADIUS = 130;
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const CROSSFADE_DURATION = 2.0;
+
+    const POINT_COLORS = {
+      1: '#e74c3c', 2: '#e67e22', 3: '#f1c40f',
+      4: '#2ecc71', 5: '#1abc9c', 6: '#3498db',
+      7: '#8e44ad', 8: '#c0392b', 9: '#9b59b6',
+    };
+
+    const SOUND_SETS = {
+      'Solfeggio Frequencies': {
+        id: 'solfeggio',
+        description: 'Ancient healing frequencies',
+        frequencies: [174, 285, 396, 417, 528, 639, 741, 852, 963],
+      },
+      'Harmonic Frequencies': {
+        id: 'harmonic',
+        description: 'Pure sine tones in harmonic series',
+        frequencies: [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25, 587.33],
+      },
+      'Planetary Octave': {
+        id: 'planetary',
+        description: 'Planetary frequencies after Cousto',
+        frequencies: [140.25, 144.72, 126.22, 141.27, 136.10, 147.85, 211.44, 172.06, 194.18],
+      },
+    };
+
+    const TRIANGLE = [3, 6, 9];
+    const HEXAD = [1, 4, 2, 8, 5, 7];
+
+    // ─── Geometry ───
+    function getPointPos(enneaNum) {
+      const idx = enneaNum === 9 ? 0 : enneaNum;
+      const angle = (270 + idx * 40) * (Math.PI / 180);
+      return { x: CENTER + RADIUS * Math.cos(angle), y: CENTER + RADIUS * Math.sin(angle) };
+    }
+
+    function getInnerPos(enneaNum) {
+      const idx = enneaNum === 9 ? 0 : enneaNum;
+      const angle = (270 + idx * 40) * (Math.PI / 180);
+      return { x: CENTER + INNER_RADIUS * Math.cos(angle), y: CENTER + INNER_RADIUS * Math.sin(angle) };
+    }
+
+    // ─── Audio Engine ───
+    // MP3 crossfading uses audio.volume (no createMediaElementSource, avoids CORS issues)
+    // Oscillator crossfading uses Web Audio API gain nodes
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.currentSlot = null;
+        this.initialized = false;
+        this.pendingCleanups = new Map(); // enneaNum -> intervalId for mp3 fade-outs
+      }
+
+      init() {
+        if (this.initialized) return;
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.initialized = true;
+      }
+
+      _fadeOutCurrent() {
+        if (!this.currentSlot) return;
+        var slot = this.currentSlot;
+        this.currentSlot = null;
+
+        if (slot.type === 'oscillator') {
+          var now = this.ctx.currentTime;
+          slot.gainNode.gain.cancelScheduledValues(now);
+          slot.gainNode.gain.setValueAtTime(slot.gainNode.gain.value, now);
+          slot.gainNode.gain.linearRampToValueAtTime(0, now + CROSSFADE_DURATION);
+          setTimeout(function() { try { slot.source.stop(); } catch(e) {} }, CROSSFADE_DURATION * 1000 + 100);
+        } else if (slot.type === 'mp3') {
+          var audio = slot.audio;
+          var startVol = audio.volume;
+          var startTime = performance.now();
+          var self = this;
+          var fadeInterval = setInterval(function() {
+            var elapsed = (performance.now() - startTime) / 1000;
+            if (elapsed >= CROSSFADE_DURATION) {
+              audio.volume = 0;
+              audio.pause();
+              clearInterval(fadeInterval);
+              self.pendingCleanups.delete(slot.enneaNum);
+            } else {
+              audio.volume = startVol * (1 - elapsed / CROSSFADE_DURATION);
+            }
+          }, 50);
+          this.pendingCleanups.set(slot.enneaNum, fadeInterval);
+        }
+      }
+
+      _crossfadeToOscillator(enneaNum, frequency) {
+        var now = this.ctx.currentTime;
+        var osc = this.ctx.createOscillator();
+        var gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = frequency;
+        gain.gain.value = 0;
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.3, now + CROSSFADE_DURATION);
+
+        this.currentSlot = {
+          type: 'oscillator',
+          enneaNum: enneaNum,
+          gainNode: gain,
+          source: osc,
+        };
+      }
+
+      _crossfadeToMp3(enneaNum) {
+        // Cancel any pending fade-out for this MP3 element
+        if (this.pendingCleanups.has(enneaNum)) {
+          clearInterval(this.pendingCleanups.get(enneaNum));
+          this.pendingCleanups.delete(enneaNum);
+        }
+
+        var audio = document.getElementById('mp3-' + enneaNum);
+        audio.volume = 0;
+        audio.play();
+
+        var startTime = performance.now();
+        var fadeInterval = setInterval(function() {
+          var elapsed = (performance.now() - startTime) / 1000;
+          if (elapsed >= CROSSFADE_DURATION) {
+            audio.volume = 0.3;
+            clearInterval(fadeInterval);
+          } else {
+            audio.volume = 0.3 * (elapsed / CROSSFADE_DURATION);
+          }
+        }, 50);
+
+        this.currentSlot = {
+          type: 'mp3',
+          enneaNum: enneaNum,
+          audio: audio,
+        };
+      }
+
+      crossfadeTo(enneaNum, frequency, setId) {
+        this.init();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+
+        var targetType = setId === 'solfeggio' ? 'mp3' : 'oscillator';
+        if (this.currentSlot && this.currentSlot.enneaNum === enneaNum && this.currentSlot.type === targetType) {
+          return;
+        }
+
+        this._fadeOutCurrent();
+
+        if (setId === 'solfeggio') {
+          this._crossfadeToMp3(enneaNum);
+        } else {
+          this._crossfadeToOscillator(enneaNum, frequency);
+        }
+      }
+
+      stop() {
+        this._fadeOutCurrent();
+      }
+    }
+
+    // ─── State ───
+    let activeNum = null;
+    let hoveredNum = null;
+    let currentSet = 'Solfeggio Frequencies';
+    let menuOpen = false;
+    const audioEngine = new AudioEngine();
+
+    // ─── DOM refs ───
+    const svg = document.getElementById('enneagram-svg');
+    const statusEl = document.getElementById('status');
+    const setButton = document.getElementById('set-button');
+    const setMenu = document.getElementById('set-menu');
+
+    // ─── Build SVG ───
+    function buildSVG() {
+      const defs = document.createElementNS(SVG_NS, 'defs');
+
+      // Glow filters for each point
+      for (let n = 1; n <= 9; n++) {
+        const filter = document.createElementNS(SVG_NS, 'filter');
+        filter.setAttribute('id', 'glow-' + n);
+        filter.setAttribute('x', '-50%');
+        filter.setAttribute('y', '-50%');
+        filter.setAttribute('width', '200%');
+        filter.setAttribute('height', '200%');
+
+        const blur = document.createElementNS(SVG_NS, 'feGaussianBlur');
+        blur.setAttribute('stdDeviation', '4');
+        blur.setAttribute('result', 'blur');
+
+        const flood = document.createElementNS(SVG_NS, 'feFlood');
+        flood.setAttribute('flood-color', POINT_COLORS[n]);
+        flood.setAttribute('flood-opacity', '0.8');
+        flood.setAttribute('result', 'color');
+
+        const comp = document.createElementNS(SVG_NS, 'feComposite');
+        comp.setAttribute('in', 'color');
+        comp.setAttribute('in2', 'blur');
+        comp.setAttribute('operator', 'in');
+        comp.setAttribute('result', 'shadow');
+
+        const merge = document.createElementNS(SVG_NS, 'feMerge');
+        const mn1 = document.createElementNS(SVG_NS, 'feMergeNode');
+        mn1.setAttribute('in', 'shadow');
+        const mn2 = document.createElementNS(SVG_NS, 'feMergeNode');
+        mn2.setAttribute('in', 'SourceGraphic');
+        merge.appendChild(mn1);
+        merge.appendChild(mn2);
+
+        filter.appendChild(blur);
+        filter.appendChild(flood);
+        filter.appendChild(comp);
+        filter.appendChild(merge);
+        defs.appendChild(filter);
+      }
+
+      // Circle glow filter
+      const circleFilter = document.createElementNS(SVG_NS, 'filter');
+      circleFilter.setAttribute('id', 'glow-circle');
+      circleFilter.setAttribute('x', '-10%');
+      circleFilter.setAttribute('y', '-10%');
+      circleFilter.setAttribute('width', '120%');
+      circleFilter.setAttribute('height', '120%');
+
+      const cb = document.createElementNS(SVG_NS, 'feGaussianBlur');
+      cb.setAttribute('stdDeviation', '3');
+      cb.setAttribute('result', 'blur');
+      const cf = document.createElementNS(SVG_NS, 'feFlood');
+      cf.setAttribute('flood-color', 'rgba(155,89,182,0.3)');
+      cf.setAttribute('result', 'color');
+      const cc = document.createElementNS(SVG_NS, 'feComposite');
+      cc.setAttribute('in', 'color');
+      cc.setAttribute('in2', 'blur');
+      cc.setAttribute('operator', 'in');
+      cc.setAttribute('result', 'shadow');
+      const cm = document.createElementNS(SVG_NS, 'feMerge');
+      const cmn1 = document.createElementNS(SVG_NS, 'feMergeNode');
+      cmn1.setAttribute('in', 'shadow');
+      const cmn2 = document.createElementNS(SVG_NS, 'feMergeNode');
+      cmn2.setAttribute('in', 'SourceGraphic');
+      cm.appendChild(cmn1);
+      cm.appendChild(cmn2);
+      circleFilter.appendChild(cb);
+      circleFilter.appendChild(cf);
+      circleFilter.appendChild(cc);
+      circleFilter.appendChild(cm);
+      defs.appendChild(circleFilter);
+
+      // Background gradient
+      const bgGrad = document.createElementNS(SVG_NS, 'radialGradient');
+      bgGrad.setAttribute('id', 'bgGrad');
+      bgGrad.setAttribute('cx', '50%');
+      bgGrad.setAttribute('cy', '50%');
+      bgGrad.setAttribute('r', '50%');
+      const s1 = document.createElementNS(SVG_NS, 'stop');
+      s1.setAttribute('offset', '0%');
+      s1.setAttribute('stop-color', 'rgba(30,20,50,0.4)');
+      const s2 = document.createElementNS(SVG_NS, 'stop');
+      s2.setAttribute('offset', '100%');
+      s2.setAttribute('stop-color', 'rgba(10,5,20,0)');
+      bgGrad.appendChild(s1);
+      bgGrad.appendChild(s2);
+      defs.appendChild(bgGrad);
+
+      svg.appendChild(defs);
+
+      // Background glow
+      const bgCircle = document.createElementNS(SVG_NS, 'circle');
+      bgCircle.setAttribute('cx', CENTER);
+      bgCircle.setAttribute('cy', CENTER);
+      bgCircle.setAttribute('r', RADIUS + 30);
+      bgCircle.setAttribute('fill', 'url(#bgGrad)');
+      svg.appendChild(bgCircle);
+
+      // Main circle
+      const mainCircle = document.createElementNS(SVG_NS, 'circle');
+      mainCircle.setAttribute('cx', CENTER);
+      mainCircle.setAttribute('cy', CENTER);
+      mainCircle.setAttribute('r', RADIUS);
+      mainCircle.setAttribute('fill', 'none');
+      mainCircle.setAttribute('stroke', 'rgba(155,89,182,0.35)');
+      mainCircle.setAttribute('stroke-width', '2');
+      mainCircle.setAttribute('filter', 'url(#glow-circle)');
+      svg.appendChild(mainCircle);
+
+      // Triangle path
+      const triPath = document.createElementNS(SVG_NS, 'path');
+      const triD = TRIANGLE.map(function(n, i) {
+        const p = getInnerPos(n);
+        return (i === 0 ? 'M' : 'L') + ' ' + p.x + ' ' + p.y;
+      }).join(' ') + ' Z';
+      triPath.setAttribute('d', triD);
+      triPath.setAttribute('fill', 'none');
+      triPath.setAttribute('stroke', 'rgba(241,196,15,0.2)');
+      triPath.setAttribute('stroke-width', '1.5');
+      triPath.setAttribute('stroke-dasharray', '4 3');
+      svg.appendChild(triPath);
+
+      // Hexad path
+      const hexPath = document.createElementNS(SVG_NS, 'path');
+      const hexD = HEXAD.map(function(n, i) {
+        const p = getInnerPos(n);
+        return (i === 0 ? 'M' : 'L') + ' ' + p.x + ' ' + p.y;
+      }).join(' ') + ' Z';
+      hexPath.setAttribute('d', hexD);
+      hexPath.setAttribute('fill', 'none');
+      hexPath.setAttribute('stroke', 'rgba(52,152,219,0.15)');
+      hexPath.setAttribute('stroke-width', '1.5');
+      svg.appendChild(hexPath);
+
+      // Points
+      for (let num = 1; num <= 9; num++) {
+        const pos = getPointPos(num);
+        const color = POINT_COLORS[num];
+        const g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('class', 'point-group');
+        g.setAttribute('id', 'point-' + num);
+
+        // Hit area
+        const hit = document.createElementNS(SVG_NS, 'circle');
+        hit.setAttribute('cx', pos.x);
+        hit.setAttribute('cy', pos.y);
+        hit.setAttribute('r', '24');
+        hit.setAttribute('fill', 'transparent');
+        g.appendChild(hit);
+
+        // Pulse ring (hidden by default)
+        const pulse = document.createElementNS(SVG_NS, 'circle');
+        pulse.setAttribute('id', 'pulse-' + num);
+        pulse.setAttribute('cx', pos.x);
+        pulse.setAttribute('cy', pos.y);
+        pulse.setAttribute('r', '22');
+        pulse.setAttribute('fill', 'none');
+        pulse.setAttribute('stroke', color);
+        pulse.setAttribute('stroke-width', '1.5');
+        pulse.setAttribute('opacity', '0.4');
+        pulse.style.display = 'none';
+
+        const animR = document.createElementNS(SVG_NS, 'animate');
+        animR.setAttribute('attributeName', 'r');
+        animR.setAttribute('values', '18;26;18');
+        animR.setAttribute('dur', '2.5s');
+        animR.setAttribute('repeatCount', 'indefinite');
+        pulse.appendChild(animR);
+
+        const animO = document.createElementNS(SVG_NS, 'animate');
+        animO.setAttribute('attributeName', 'opacity');
+        animO.setAttribute('values', '0.5;0.1;0.5');
+        animO.setAttribute('dur', '2.5s');
+        animO.setAttribute('repeatCount', 'indefinite');
+        pulse.appendChild(animO);
+
+        g.appendChild(pulse);
+
+        // Outer ring
+        const ring = document.createElementNS(SVG_NS, 'circle');
+        ring.setAttribute('id', 'ring-' + num);
+        ring.setAttribute('cx', pos.x);
+        ring.setAttribute('cy', pos.y);
+        ring.setAttribute('r', '17');
+        ring.setAttribute('fill', 'rgba(15,10,30,0.7)');
+        ring.setAttribute('stroke', color);
+        ring.setAttribute('stroke-width', '1.2');
+        ring.style.transition = 'all 0.3s ease';
+        g.appendChild(ring);
+
+        // Number text
+        const text = document.createElementNS(SVG_NS, 'text');
+        text.setAttribute('id', 'text-' + num);
+        text.setAttribute('x', pos.x);
+        text.setAttribute('y', pos.y);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('dominant-baseline', 'central');
+        text.setAttribute('fill', 'rgba(200,190,220,0.85)');
+        text.setAttribute('font-size', '14');
+        text.setAttribute('font-family', "'Cormorant Garamond', Georgia, serif");
+        text.setAttribute('font-weight', '500');
+        text.style.transition = 'all 0.3s ease';
+        text.style.pointerEvents = 'none';
+        text.textContent = num;
+        g.appendChild(text);
+
+        // Events
+        (function(n) {
+          g.addEventListener('click', function() { handleSelect(n); });
+          g.addEventListener('mouseenter', function() { handleHover(n); });
+          g.addEventListener('mouseleave', function() { handleHover(null); });
+        })(num);
+
+        svg.appendChild(g);
+      }
+    }
+
+    // ─── Build set menu ───
+    function buildSetMenu() {
+      Object.keys(SOUND_SETS).forEach(function(name) {
+        const set = SOUND_SETS[name];
+        const btn = document.createElement('button');
+        btn.className = 'set-option';
+        btn.setAttribute('data-set', name);
+        btn.innerHTML = '<div class="name">' + name + '</div><div class="desc">' + set.description + '</div>';
+        btn.addEventListener('click', function() { handleSetChange(name); });
+        setMenu.appendChild(btn);
+      });
+    }
+
+    // ─── Update functions ───
+    function updatePointVisuals() {
+      for (let num = 1; num <= 9; num++) {
+        const isActive = activeNum === num;
+        const isHovered = hoveredNum === num;
+        const color = POINT_COLORS[num];
+
+        const pulse = document.getElementById('pulse-' + num);
+        pulse.style.display = isActive ? 'inline' : 'none';
+
+        const ring = document.getElementById('ring-' + num);
+        ring.setAttribute('r', isActive ? 20 : isHovered ? 19 : 17);
+        ring.setAttribute('fill', isActive ? color + '22' : 'rgba(15,10,30,0.7)');
+        ring.setAttribute('stroke-width', isActive ? 2.5 : isHovered ? 2 : 1.2);
+        ring.setAttribute('filter', isActive ? 'url(#glow-' + num + ')' : 'none');
+
+        const text = document.getElementById('text-' + num);
+        text.setAttribute('fill', isActive ? '#fff' : isHovered ? color : 'rgba(200,190,220,0.85)');
+        text.setAttribute('font-size', isActive ? '16' : '14');
+        text.setAttribute('font-weight', isActive ? '700' : '500');
+      }
+    }
+
+    function updateStatus() {
+      var activeColor = activeNum ? POINT_COLORS[activeNum] : 'rgba(155,89,182,0.5)';
+      if (activeNum) {
+        var freq = SOUND_SETS[currentSet].frequencies[activeNum - 1];
+        statusEl.innerHTML =
+          '<div id="status-label">Active</div>' +
+          '<div id="status-value" style="color:' + activeColor + '">Point ' + activeNum +
+          '<span class="hz">' + freq + ' Hz</span></div>';
+      } else {
+        statusEl.innerHTML = '<div id="status-idle">Select a point to play</div>';
+      }
+    }
+
+    function updateSetButton() {
+      setButton.querySelector('.name').textContent = currentSet;
+      var arrow = setButton.querySelector('.arrow');
+      if (menuOpen) {
+        arrow.classList.add('open');
+      } else {
+        arrow.classList.remove('open');
+      }
+    }
+
+    function updateMenu() {
+      if (menuOpen) {
+        setMenu.classList.remove('hidden');
+      } else {
+        setMenu.classList.add('hidden');
+      }
+      var options = setMenu.querySelectorAll('.set-option');
+      options.forEach(function(opt) {
+        if (opt.getAttribute('data-set') === currentSet) {
+          opt.classList.add('active');
+        } else {
+          opt.classList.remove('active');
+        }
+      });
+    }
+
+    // ─── Event handlers ───
+    function handleSelect(num) {
+      if (activeNum === num) {
+        audioEngine.stop();
+        activeNum = null;
+      } else {
+        var freqs = SOUND_SETS[currentSet].frequencies;
+        audioEngine.crossfadeTo(num, freqs[num - 1], SOUND_SETS[currentSet].id);
+        activeNum = num;
+      }
+      updatePointVisuals();
+      updateStatus();
+    }
+
+    function handleHover(num) {
+      hoveredNum = num;
+      updatePointVisuals();
+    }
+
+    function handleSetChange(setName) {
+      currentSet = setName;
+      menuOpen = false;
+      updateMenu();
+      updateSetButton();
+      if (activeNum) {
+        var freqs = SOUND_SETS[setName].frequencies;
+        audioEngine.crossfadeTo(activeNum, freqs[activeNum - 1], SOUND_SETS[setName].id);
+      }
+      updateStatus();
+    }
+
+    setButton.addEventListener('click', function(e) {
+      e.stopPropagation();
+      menuOpen = !menuOpen;
+      updateMenu();
+      updateSetButton();
+    });
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('#set-selector')) {
+        menuOpen = false;
+        updateMenu();
+        updateSetButton();
+      }
+    });
+
+    // ─── Init ───
+    buildSVG();
+    buildSetMenu();
+    updateSetButton();
+    updateStatus();
+    updateMenu();
+  </script>
+</body>
+</html>
